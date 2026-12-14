@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, EyeOff } from 'lucide-react'
 import AnimatedBackground from './components/AnimatedBackground'
 import WaffleContainer from './components/WaffleContainer'
 import ProgressIndicator from './components/ProgressIndicator'
-import SoundToggle from './components/SoundToggle'
 import GiftVoucher from './components/GiftVoucher'
 import ApologyLetter from './components/ApologyLetter'
 import LittlePromise from './components/LittlePromise'
@@ -18,9 +17,7 @@ function App() {
   const [opening, setOpening] = useState(false)
   const [giftOpen, setGiftOpen] = useState(false)
   const [giftAttempts, setGiftAttempts] = useState(0)
-  const [muted, setMuted] = useState(false)
   const [skipMotion, setSkipMotion] = useState(false)
-  const audioRef = useRef(null)
 
   const next = () => {
     setChapter((current) => Math.min(current + 1, chapters.length - 1))
@@ -38,71 +35,14 @@ function App() {
     setChapter(0)
   }
 
-  const handleUserInteraction = useCallback(() => {
-    if (muted || !audioRef.current) return
-    audioRef.current.volume = 0.35
-    audioRef.current.play().catch((error) => {
-      console.warn('Error playing audio:', error)
-    })
-  }, [muted])
-
-  useEffect(() => {
-    const unlockMusic = () => {
-      if (!muted) {
-        handleUserInteraction()
-      }
-      window.removeEventListener('pointerdown', unlockMusic)
-      window.removeEventListener('keydown', unlockMusic)
-    }
-
-    window.addEventListener('pointerdown', unlockMusic, { once: true })
-    window.addEventListener('keydown', unlockMusic, { once: true })
-
-    return () => {
-      window.removeEventListener('pointerdown', unlockMusic)
-      window.removeEventListener('keydown', unlockMusic)
-    }
-  }, [muted, handleUserInteraction])
-
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !muted && audioRef.current) {
-        audioRef.current.volume = 0.35
-        audioRef.current.play().catch((error) => {
-          console.warn('Error resuming audio:', error)
-        })
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [audioRef, muted])
-
   return (
-    <main className={`site-shell ${skipMotion ? 'reduced-motion' : ''}`} onClick={handleUserInteraction}>
+    <main className={`site-shell ${skipMotion ? 'reduced-motion' : ''}`}>
       <AnimatedBackground dense={chapter > 2} />
       <header className="top-controls">
         <button className="icon-button skip-button" type="button" onClick={() => setSkipMotion((value) => !value)} aria-label="Toggle reduced motion">
           <EyeOff size={17} />
           <span>{skipMotion ? 'Motion on' : 'Skip motion'}</span>
         </button>
-        <SoundToggle muted={muted} onToggle={() => {
-          setMuted((current) => {
-            const nextMuted = !current
-            if (nextMuted) {
-              if (audioRef.current) {
-                audioRef.current.pause()
-                audioRef.current.currentTime = 0
-              }
-            } else {
-              handleUserInteraction()
-            }
-            return nextMuted
-          })
-        }} />
       </header>
       <ProgressIndicator chapter={chapter} total={chapters.length} />
 
@@ -187,7 +127,6 @@ function App() {
           </motion.section>
         )}
       </AnimatePresence>
-      <audio ref={audioRef} src="/Guzarish.mp3" loop preload="auto" />
     </main>
   )
 }
